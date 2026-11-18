@@ -97,6 +97,27 @@ test('refractory interval caps the cadence', () => {
   assert.ok(n <= 40, `refractory should cap fast signal, got ${n}`);
 });
 
+// A burst of sharp accelerations spaced ~160ms apart — faster than the 270ms
+// refractory ceiling — must collapse to a single step. The walkTrace-based test
+// above cannot see a disabled refractory: at 6 steps/s the EMA smoothing already
+// attenuates the signal below its cap, so it passes either way. This edge trace
+// feeds clean threshold crossings directly, so removing the refractory guard
+// turns the one real step into three. (Deterministic; no RNG.)
+function burstTrace() {
+  const out = [];
+  let t = 0;
+  const push = (m, n) => { for (let i = 0; i < n; i++) { out.push({ m, t }); t += DT; } };
+  push(9.81, 40);                 // settle the baseline
+  for (let k = 0; k < 3; k++) { push(13.0, 2); push(9.81, 3); } // three ~160ms-apart spikes
+  push(9.81, 10);
+  return out;
+}
+
+test('a burst faster than the refractory ceiling is collapsed to one step', () => {
+  const n = count(burstTrace());
+  assert.ok(n <= 1, `270ms refractory should collapse a 160ms-spacing burst to <=1 step, got ${n}`);
+});
+
 // --- Mutation check: proof the tests can fail ---------------------------------
 // Run explicitly with `--mutation`. A detector with threshold 0 counts noise as
 // steps, so the standing-still trace that the real detector reads as 0 must now
