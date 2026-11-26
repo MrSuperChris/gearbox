@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gearbox voice test</title>
+<link rel="icon" href="data:,"><!-- no favicon; silences a 404 request -->
+<!-- A throwaway comparison page. NOT part of the Gearbox app and not linked from it.
+     Open it on the Pixel in Chrome to decide which voice Gearbox should use.
+     Mode A: real cues pre-recorded as small .mp3 files in a natural neural voice.
+             An <audio> element keeps playing with the screen locked.
+     Mode B: the same cues spoken live by the phone's built-in speechSynthesis
+             voices, which stop when the screen locks.
+     Design follows the app's rule: activity hue (walking 150 / dishes 205 /
+     stretching 275) is the only colour, and it encodes which activity a cue is from. -->
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --dim:#8b949e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { background:var(--bg); color:var(--text);
+    font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:620px; margin:0 auto; padding:1.25rem 1.1rem 4rem; }
+  h1 { font-size:1.5rem; font-weight:650; letter-spacing:-0.01em; }
+  h2 { font-size:1.15rem; font-weight:620; margin:0 0 .5rem; }
+  p  { color:var(--dim); font-size:.92rem; }
+  .lead { margin:.35rem 0 1.6rem; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:1.1rem 1rem; margin-bottom:1.4rem; }
+  .steps { color:var(--dim); font-size:.9rem; margin:.2rem 0 1rem; padding-left:1.1rem; }
+  .steps li { margin:.2rem 0; }
+  .cue { border-left:4px solid hsl(var(--hue) 65% 55%); background:#0d1117;
+    border-radius:8px; padding:.7rem .8rem; margin:.55rem 0; }
+  .cue .act { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase;
+    color:hsl(var(--hue) 55% 65%); }
+  .cue .text { margin:.15rem 0 .55rem; font-size:.98rem; color:var(--text); }
+  audio { width:100%; height:34px; }
+  button, select { font:inherit; color:var(--text); background:#21262d;
+    border:1px solid var(--line); border-radius:7px; padding:.5rem .8rem; }
+  button { cursor:pointer; }
+  button:hover { border-color:#4b535d; }
+  button.wide { width:100%; margin-top:.3rem; }
+  .speakbtn { border-left:3px solid hsl(var(--hue) 65% 55%); }
+  label { display:block; font-size:.85rem; color:var(--dim); margin:.2rem 0 .3rem; }
+  select { width:100%; }
+  .row { margin:.6rem 0; }
+  .note { font-size:.82rem; color:var(--dim); margin-top:.5rem; }
+  .pill { display:inline-block; font-size:.7rem; padding:.05rem .4rem; border-radius:999px;
+    border:1px solid var(--line); color:var(--dim); margin-left:.35rem; }
+  code { background:#21262d; padding:.05rem .3rem; border-radius:4px; font-size:.85em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gearbox voice test</h1>
+  <p class="lead">Two ways to hear the same five Gearbox cues. The goal is only to
+  decide which sounds right — a natural recording that survives a locked screen, or
+  the phone's own built-in voice. Nothing here changes the app.</p>
+
+  <!-- ===================== MODE A: recorded ===================== -->
+  <section id="recorded">
+    <h2>A · Recorded natural voice <span class="pill">plays with screen locked</span></h2>
+    <ol class="steps">
+      <li>Tap <b>Play all five</b> below.</li>
+      <li>As it plays, <b>lock the phone</b> (press the power button).</li>
+      <li>Notice: the cues <b>keep playing</b> with the screen off, and how natural the voice sounds.</li>
+    </ol>
+    <button id="playall" class="wide">▶ Play all five (then lock the screen)</button>
+    <div id="recorded-cues"></div>
+    <p class="note">These are small <code>.mp3</code> files (about 160&nbsp;KB total) made with a
+    natural neural voice. Because they are ordinary audio, Chrome keeps them playing when the
+    screen is off — the thing you asked about on the walk.</p>
+  </section>
+
+  <!-- ===================== MODE B: built-in ===================== -->
+  <section id="builtin">
+    <h2>B · Phone's built-in voice <span class="pill">needs the screen on</span></h2>
+    <ol class="steps">
+      <li>Pick a voice below — ones marked <b>natural / enhanced / Google</b> are at the top.</li>
+      <li>Tap <b>Speak</b> on any cue, or <b>Speak all five</b>.</li>
+      <li>Notice: this is the voice you called robotic — and if you lock the screen, it <b>stops</b>.</li>
+    </ol>
+    <div class="row">
+      <label for="voice">Built-in voice (<span id="voicecount">0</span> found on this phone)</label>
+      <select id="voice"></select>
+    </div>
+    <button id="speakall" class="wide">🔊 Speak all five (screen must stay on)</button>
+    <div id="builtin-cues"></div>
+    <p class="note">The list is whatever your Pixel has installed. If a cue sounds flat, try a
+    different voice — on Chrome for Android the <b>Google</b> voices are usually the most natural.</p>
+  </section>
+
+  <p class="note">When you've decided, tell Vesper which you prefer and we'll wire it into Gearbox.</p>
+</main>
+
+<script>
+// The five cues, verbatim from js/cues.js, with their activity + hue (the app's code).
+const HUE = { walking:150, dishes:205, stretching:275 };
+const CUES = [
+  { act:'walking',    file:'voice-test/audio/01-walking-open.mp3',
+    text:'Start walking at your own pace. Let the rhythm settle before you think about anything.' },
+  { act:'walking',    file:'voice-test/audio/02-walking-hear.mp3',
+    text:'Pick out the sounds around you — the farthest one, then the nearest, then the quietest.' },
+  { act:'dishes',     file:'voice-test/audio/03-dishes-touch.mp3',
+    text:'Feel the temperature of the water on your hands — exactly how warm, right now.' },
+  { act:'stretching', file:'voice-test/audio/04-stretching-body.mp3',
+    text:'Find the edge of the stretch — clear enough to feel, easy enough to breathe.' },
+  { act:'walking',    file:'voice-test/audio/05-walking-close.mp3',
+    text:'Ease to a stop. Notice how the whole body feels now, different from when you began.' },
+];
+
+// ---- Mode A: build a labelled <audio> element per cue ----
+const recWrap = document.getElementById('recorded-cues');
+const audios = [];
+CUES.forEach((cue, i) => {
+  const div = document.createElement('div');
+  div.className = 'cue';
+  div.style.setProperty('--hue', HUE[cue.act]);
+  const a = document.createElement('audio');
+  a.controls = true;
+  a.preload = 'auto';
+  a.src = cue.file;
+  audios.push(a);
+  div.innerHTML = `<div class="act">${cue.act}</div><div class="text">${cue.text}</div>`;
+  div.appendChild(a);
+  recWrap.appendChild(div);
+});
+
+// Play all recorded cues in order, one after the next.
+document.getElementById('playall').addEventListener('click', () => {
+  let i = 0;
+  const playNext = () => {
+    if (i >= audios.length) return;
+    const a = audios[i++];
+    a.currentTime = 0;
+    a.onended = playNext;
+    a.play().catch(() => {});
+  };
+  playNext();
+});
+
+// ---- Mode B: built-in speechSynthesis ----
+const synth = window.speechSynthesis;
+const voiceSel = document.getElementById('voice');
+const voiceCount = document.getElementById('voicecount');
+
+// Voices marked natural/enhanced/premium, or Google's, sort to the top and get a tag.
+function voiceScore(v) {
+  const n = (v.name + ' ' + (v.voiceURI || '')).toLowerCase();
+  let s = 0;
+  if (n.includes('natural')) s += 4;
+  if (n.includes('enhanced') || n.includes('premium')) s += 3;
+  if (n.includes('google')) s += 2;
+  if (v.lang && v.lang.toLowerCase().startsWith('en')) s += 1;
+  return s;
+}
+
+let voices = [];
+function loadVoices() {
+  voices = (synth ? synth.getVoices() : []).slice()
+    .sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name));
+  voiceCount.textContent = voices.length;
+  voiceSel.innerHTML = '';
+  if (!voices.length) {
+    const o = document.createElement('option');
+    o.textContent = 'No built-in voices found on this device';
+    o.value = '';
+    voiceSel.appendChild(o);
+    return;
+  }
+  voices.forEach((v, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    const tag = voiceScore(v) >= 2 ? '  ★ natural' : '';
+    o.textContent = `${v.name} (${v.lang})${tag}`;
+    voiceSel.appendChild(o);
+  });
+}
+
+if (synth) {
+  loadVoices();
+  synth.onvoiceschanged = loadVoices; // voices often arrive async
+}
+
+function speak(text) {
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const idx = parseInt(voiceSel.value, 10);
+  if (!Number.isNaN(idx) && voices[idx]) { u.voice = voices[idx]; u.lang = voices[idx].lang; }
+  u.rate = 0.9; // a touch slower, to match the recorded read
+  synth.speak(u);
+}
+
+// One Speak button per cue.
+const biWrap = document.getElementById('builtin-cues');
+CUES.forEach((cue) => {
+  const div = document.createElement('div');
+  div.className = 'cue';
+  div.style.setProperty('--hue', HUE[cue.act]);
+  div.innerHTML = `<div class="act">${cue.act}</div><div class="text">${cue.text}</div>`;
+  const btn = document.createElement('button');
+  btn.className = 'speakbtn';
+  btn.textContent = '🔊 Speak this cue';
+  btn.addEventListener('click', () => speak(cue.text));
+  div.appendChild(btn);
+  biWrap.appendChild(div);
+});
+
+// Speak all five with a short gap between them.
+document.getElementById('speakall').addEventListener('click', () => {
+  if (!synth) return;
+  synth.cancel();
+  CUES.forEach((cue) => {
+    const u = new SpeechSynthesisUtterance(cue.text);
+    const idx = parseInt(voiceSel.value, 10);
+    if (!Number.isNaN(idx) && voices[idx]) { u.voice = voices[idx]; u.lang = voices[idx].lang; }
+    u.rate = 0.9;
+    synth.speak(u); // queued; the engine plays them in order
+  });
+});
+</script>
+</body>
+</html>
