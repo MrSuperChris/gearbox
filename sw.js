@@ -1,4 +1,4 @@
-const CACHE = 'gearbox-v1';
+const CACHE = 'gearbox-v2';
 const ASSETS = [
   '.',
   'index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   'manifest.json',
   'js/app.js',
   'js/session.js',
+  'js/audio.js',
+  'audio/cues/manifest.json',
   'js/steps.js',
   'js/cues.js',
   'js/store.js',

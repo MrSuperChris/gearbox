@@ -25,7 +25,7 @@ function buildHome() {
     b.dataset.key = key;
     b.style.setProperty('--hue', HUE[key] ?? 200);
     b.innerHTML = `<span class="a-name">${act.label}</span>` +
-      `<span class="a-sync">${act.stepsPerCue ? 'step-synced cues' : 'timed cues'}</span>`;
+      `<span class="a-sync">${act.anchorLabel}</span>`;
     b.addEventListener('click', () => pick(key));
     grid.appendChild(b);
   }
@@ -33,6 +33,7 @@ function buildHome() {
 
 function pick(key) {
   picked = key;
+  session.prepare(key).catch(() => {}); // fetch its recorded clips now, so Begin starts at once
   // tint the shared home controls (Begin, active duration) with the picked hue
   $('#view-home').style.setProperty('--hue', HUE[key] ?? 200);
   document.querySelectorAll('.activity').forEach(el =>
@@ -71,7 +72,9 @@ function startSession(key, min) {
   $('#view-session').style.setProperty('--hue', HUE[key] ?? 200);
   $('#s-activity').textContent = act.label;
   $('#s-cue').textContent = '…';
-  $('#s-note').textContent = '';
+  $('#s-note').textContent = key === 'walking'
+    ? 'You can lock the screen; the voice keeps going. Steps count while the screen is on.'
+    : 'You can lock the screen; the voice keeps going.';
   const stepsEl = $('#s-steps');
   stepsEl.classList.toggle('hidden', key !== 'walking');
   $('#s-step-count').textContent = '0';
@@ -87,14 +90,10 @@ session.addEventListener('step', (e) => { $('#s-step-count').textContent = e.det
 session.addEventListener('tick', (e) => setRemaining(e.detail.remainingMs, session.durationMs));
 
 session.addEventListener('motion', (e) => {
-  const st = e.detail.state;
-  if (st === 'active') note('Step detection on. Cues follow your cadence.');
-  else if (st === 'fallback') note('No step data — using timed cues. Keep the screen on, or cues stop.');
-  else if (st === 'denied') note('Motion access refused — using timed cues. Keep the screen on, or cues stop.');
+  if (e.detail.state === 'denied') note('No motion sensor access, so no step count. The voice keeps going.');
 });
-session.addEventListener('wakelock', (e) => {
-  if (!e.detail.held) note('Keep the screen on — if it locks, the voice stops.');
-});
+session.addEventListener('error', (e) => note(`Audio problem: ${e.detail.message}`));
+session.addEventListener('cancel', () => show('home'));
 session.addEventListener('complete', (e) => {
   const { minutes, steps } = e.detail;
   show('home');
@@ -107,7 +106,6 @@ $('#btn-end').addEventListener('click', () => session.end());
 // ---- helpers ----
 let noteTimer = null;
 function note(text) {
-  // keep the most recent status; the wake-lock warning shouldn't clobber a fresh motion note instantly
   $('#s-note').textContent = text;
 }
 function setRemaining(remainingMs, totalMs) {

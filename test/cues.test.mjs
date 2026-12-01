@@ -1,161 +1,133 @@
-// Tests for the cue content and the sense-aware shuffle (cues.js). Chris's
-// walking review (2026-11-23) found the cues too repetitive and too focused on
-// body/touch, light on hearing and sight. These tests pin the two guarantees the
-// rework promises:
-//   * every activity spreads across several senses (>=4 senses, >=4 cues each);
-//   * the shuffle never puts two same-sense cues back to back, and never repeats
-//     a cue while the list still has unheard ones (shuffle-bag) — checked across
-//     a full 15-minute walking session at a typical cadence.
+// Tests for the cue script and the session planner (cues.js), and for the
+// recorded clips that back every line (audio/cues/).
 //
-//   node --test                              run with the suite
-//   node test/cues.test.mjs --mutation       prove the no-same-sense test has teeth
-//
-// The shuffle uses Math.random, so the sequence checks run many trials to make a
-// latent bad arrangement overwhelmingly likely to surface.
+// What these pin (Chris, 2026-11-30):
+//   * ~30 s of silence after every line ("way to rapid ... more nudges");
+//   * the session shape: open, anchor cues first, then widen through the senses,
+//     a check-in at every 4th cue, one appreciation line, then close;
+//   * widen cues never put the same sense twice in a row, and alternate narrow
+//     and wide focus;
+//   * no line repeats within a session, and the session fills the chosen length;
+//   * every line has a recorded clip whose text matches (no stale audio).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIVITIES, SENSE, CueShuffler } from '../js/cues.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { ACTIVITIES, SENSE, CHECKIN_EVERY, allClips, clipsFor, planSession, orderWiden } from '../js/cues.js';
+import { FRAME_SEC, frameCount } from '../js/audio.js';
 
-const ACT_KEYS = Object.keys(ACTIVITIES);
-const VALID_SENSES = new Set(Object.values(SENSE));
+const ROOT = new URL('../', import.meta.url);
+const manifest = JSON.parse(readFileSync(new URL('audio/cues/manifest.json', ROOT), 'utf8'));
+const dur = (id) => manifest[id].frames * FRAME_SEC;
+const KEYS = Object.keys(ACTIVITIES);
+const LENGTHS = [5, 10, 15];
+const CHRIS_SILENCE = 30; // Chris chose "About 30 seconds" (2026-11-30); not read from the code on purpose
 
-// How many cues a 15-minute walking session speaks, at a typical cadence.
-// Walking fires one cue every stepsPerCue steps; 1.8 steps/s (108 steps/min) is
-// the cadence the session tests use. 15 min * 108 steps/min / 16 steps-per-cue.
-const TYPICAL_STEPS_PER_SEC = 1.8;
-const WALK_15MIN_CUES = Math.floor(
-  (15 * 60 * TYPICAL_STEPS_PER_SEC) / ACTIVITIES.walking.stepsPerCue,
-); // => 101
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-// Draw n cue objects from a fresh shuffler over `cues`.
-function draw(cues, n) {
-  const s = new CueShuffler(cues);
+// The clips of a plan in order, and the silence after each.
+function walk(plan) {
   const out = [];
-  for (let i = 0; i < n; i++) out.push(s.nextCue());
+  plan.forEach((seg, i) => { if (seg.clip) out.push({ clip: seg.clip, after: plan[i + 1]?.silence ?? 0 }); });
   return out;
 }
+const total = (plan) => plan.reduce((s, seg) => s + (seg.clip ? dur(seg.clip.id) : seg.silence), 0);
 
-// Index of the first adjacent pair sharing a sense, or -1 if none.
-function firstSenseClash(seq) {
-  for (let i = 1; i < seq.length; i++) {
-    if (seq[i].sense === seq[i - 1].sense) return i;
+// ---- the script ------------------------------------------------------------
+
+test('every line is short enough to say in about 6 seconds, and unique', () => {
+  for (const key of KEYS) {
+    const texts = clipsFor(key).map((c) => c.text);
+    for (const t of texts) assert.ok(t.length <= 100, `${key}: too long to say quickly: "${t}"`);
+    assert.equal(new Set(texts).size, texts.length, `${key}: duplicate line`);
   }
-  return -1;
-}
+});
 
-// --- content shape ----------------------------------------------------------
+test('widen cues cover at least 4 senses, including hearing and sight, with both scopes', () => {
+  const valid = new Set(Object.values(SENSE));
+  for (const key of KEYS) {
+    const widen = ACTIVITIES[key].widen;
+    for (const c of widen) {
+      assert.ok(valid.has(c.sense), `${key}: unknown sense ${c.sense}`);
+      assert.ok(c.scope === 'narrow' || c.scope === 'wide', `${key}: bad scope ${c.scope}`);
+    }
+    const senses = new Set(widen.map((c) => c.sense));
+    assert.ok(senses.size >= 4, `${key}: only ${senses.size} senses`);
+    assert.ok(senses.has(SENSE.HEAR) && senses.has(SENSE.SEE), `${key}: needs hearing and sight`);
+  }
+});
 
-test('each cue carries a known sense and non-empty, speakable text', () => {
-  for (const key of ACT_KEYS) {
-    for (const cue of ACTIVITIES[key].body) {
-      assert.ok(VALID_SENSES.has(cue.sense), `${key}: unknown sense ${cue.sense}`);
-      assert.equal(typeof cue.text, 'string');
-      assert.ok(cue.text.trim().length > 0, `${key}: empty cue text`);
-      // "short enough to speak in under ~6 s" — keep cues tight.
-      assert.ok(cue.text.length <= 110, `${key}: cue too long to speak quickly: "${cue.text}"`);
+test('every line has a recorded clip in the expected format, and its text is current', () => {
+  const ids = new Set();
+  for (const c of allClips()) {
+    ids.add(c.id);
+    const m = manifest[c.id];
+    assert.ok(m, `${c.id}: not recorded (run python audio/generate.py)`);
+    assert.equal(m.text, c.text, `${c.id}: clip is stale; the line changed (run python audio/generate.py)`);
+    const file = new URL(`audio/cues/${c.id}.mp3`, ROOT);
+    assert.ok(existsSync(file), `${c.id}.mp3 missing`);
+    assert.equal(frameCount(readFileSync(file)), m.frames, `${c.id}: manifest frame count is wrong`);
+  }
+  assert.deepEqual(Object.keys(manifest).filter((id) => !ids.has(id)), [], 'manifest lists lines that no longer exist');
+});
+
+// ---- the planner -----------------------------------------------------------
+
+test('a session fills the chosen length, with at least 30 s of silence after every line but the last', () => {
+  for (const key of KEYS) for (const min of LENGTHS) for (let s = 1; s <= 40; s++) {
+    const plan = planSession(key, min * 60, dur, rng(s));
+    assert.ok(Math.abs(total(plan) - min * 60) < 0.01, `${key} ${min}min: total ${total(plan)}`);
+    const seq = walk(plan);
+    seq.slice(0, -1).forEach(({ clip, after }) =>
+      assert.ok(after >= CHRIS_SILENCE, `${key} ${min}min: only ${after}s after ${clip.id}`));
+    assert.equal(seq.at(-1).after, 0, 'nothing after the closing line');
+    // and the leftover is less than one more cue, so silences stay ~30 s
+    const longest = Math.max(...seq.map((x) => x.after));
+    assert.ok(longest < 2 * CHRIS_SILENCE + 8, `${key} ${min}min: a ${longest}s silence`);
+  }
+});
+
+test('session shape: open, anchors before widen, check-in every 4th cue, appreciate, close', () => {
+  for (const key of KEYS) for (const min of LENGTHS) for (let s = 1; s <= 40; s++) {
+    const phases = walk(planSession(key, min * 60, dur, rng(s))).map((x) => x.clip.phase);
+    assert.equal(phases[0], 'open');
+    assert.deepEqual(phases.slice(-2), ['appreciate', 'close']);
+    const middle = phases.slice(1, -2);
+    assert.ok(middle.length >= 3, `${key} ${min}min: only ${middle.length} cues`);
+    middle.forEach((p, i) => {
+      const checkSlot = (i + 1) % CHECKIN_EVERY === 0;
+      assert.equal(p === 'checkin', checkSlot, `${key} ${min}min: cue ${i} is ${p}`);
+    });
+    const regular = middle.filter((p) => p !== 'checkin');
+    const firstWiden = regular.indexOf('widen');
+    assert.ok(regular.slice(0, 2).every((p) => p === 'anchor'), `${key} ${min}min: starts ${regular.slice(0, 2)}`);
+    if (firstWiden >= 0) assert.ok(regular.slice(firstWiden).every((p) => p === 'widen'),
+      `${key} ${min}min: an anchor cue after widening began`);
+  }
+});
+
+test('no line repeats within a session, even at 15 minutes', () => {
+  for (const key of KEYS) for (let s = 1; s <= 100; s++) {
+    const ids = walk(planSession(key, 15 * 60, dur, rng(s))).map((x) => x.clip.id);
+    assert.equal(new Set(ids).size, ids.length, `${key} seed ${s}: a line repeated`);
+  }
+});
+
+test('widen cues never share a sense with the one before, and alternate narrow/wide', () => {
+  for (const key of KEYS) for (let s = 1; s <= 300; s++) {
+    const seq = walk(planSession(key, 15 * 60, dur, rng(s)))
+      .map((x) => x.clip).filter((c) => c.phase === 'widen');
+    for (let i = 1; i < seq.length; i++) {
+      assert.notEqual(seq[i].sense, seq[i - 1].sense, `${key} seed ${s}: ${seq[i - 1].id} then ${seq[i].id}`);
+      assert.notEqual(seq[i].scope, seq[i - 1].scope, `${key} seed ${s}: two ${seq[i].scope} cues in a row`);
     }
   }
 });
 
-test('every activity spreads across >=4 senses with >=4 cues each', () => {
-  for (const key of ACT_KEYS) {
-    const bySense = new Map();
-    for (const cue of ACTIVITIES[key].body) {
-      bySense.set(cue.sense, (bySense.get(cue.sense) || 0) + 1);
-    }
-    const sensesWith4 = [...bySense.entries()].filter(([, n]) => n >= 4);
-    assert.ok(
-      sensesWith4.length >= 4,
-      `${key}: wants >=4 senses with >=4 cues; has ${JSON.stringify([...bySense])}`,
-    );
-    assert.ok(bySense.has(SENSE.HEAR), `${key}: no hearing cues`);
-    assert.ok(bySense.has(SENSE.SEE), `${key}: no sight cues`);
+test('orderWiden keeps every cue exactly once', () => {
+  for (const key of KEYS) {
+    const all = ACTIVITIES[key].widen;
+    const ids = orderWiden(clipsFor(key).filter((c) => c.phase === 'widen'), rng(7)).map((c) => c.text);
+    assert.deepEqual(ids.slice().sort(), all.map((c) => c.text).sort());
   }
 });
-
-test('cue texts are unique within each activity', () => {
-  for (const key of ACT_KEYS) {
-    const texts = ACTIVITIES[key].body.map((c) => c.text);
-    assert.equal(new Set(texts).size, texts.length, `${key}: duplicate cue text`);
-  }
-});
-
-// --- the shuffle rules ------------------------------------------------------
-
-test('no two consecutive cues share a sense — across a 15-min walking session', () => {
-  for (let trial = 0; trial < 300; trial++) {
-    const seq = draw(ACTIVITIES.walking.body, WALK_15MIN_CUES);
-    const clash = firstSenseClash(seq);
-    assert.equal(
-      clash, -1,
-      `trial ${trial}: cues ${clash - 1} and ${clash} share sense ${seq[clash]?.sense}`,
-    );
-  }
-});
-
-test('no two consecutive cues share a sense — every activity, across refills', () => {
-  for (const key of ACT_KEYS) {
-    const n = ACTIVITIES[key].body.length * 6; // several refills
-    for (let trial = 0; trial < 150; trial++) {
-      assert.equal(firstSenseClash(draw(ACTIVITIES[key].body, n)), -1,
-        `${key} trial ${trial}: adjacent same-sense cues`);
-    }
-  }
-});
-
-test('no cue repeats while the list still has unheard cues (shuffle-bag)', () => {
-  // Each refill deals the whole list once, so every window aligned to the list
-  // length is a full permutation: no cue recurs until the bag is empty.
-  for (const key of ACT_KEYS) {
-    const list = ACTIVITIES[key].body;
-    const N = list.length;
-    const n = key === 'walking' ? WALK_15MIN_CUES : N * 6;
-    for (let trial = 0; trial < 100; trial++) {
-      const seq = draw(list, n).map((c) => c.text);
-      for (let start = 0; start < seq.length; start += N) {
-        const block = seq.slice(start, start + N);
-        assert.equal(new Set(block).size, block.length,
-          `${key} trial ${trial}: a cue repeated before the list was exhausted (block at ${start})`);
-      }
-    }
-  }
-});
-
-// --- Mutation check: proof the no-same-sense test can fail -------------------
-// A plain shuffle-bag that ignores sense (deal the list in random order, repeat)
-// will, across a 15-min walking session, almost always land two same-sense cues
-// back to back. We build exactly that naive dealer and show firstSenseClash
-// catches it — so the real test above is not passing vacuously.
-if (process.argv.includes('--mutation')) {
-  function naiveDraw(cues, n) {
-    let bag = [];
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      if (bag.length === 0) bag = shuffleCopy(cues);
-      out.push(bag.pop());
-    }
-    return out;
-  }
-  function shuffleCopy(a) {
-    const q = a.slice();
-    for (let i = q.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [q[i], q[j]] = [q[j], q[i]];
-    }
-    return q;
-  }
-  let caught = 0;
-  const TRIALS = 300;
-  for (let t = 0; t < TRIALS; t++) {
-    if (firstSenseClash(naiveDraw(ACTIVITIES.walking.body, WALK_15MIN_CUES)) !== -1) caught++;
-  }
-  if (caught === 0) {
-    console.error('MUTATION CHECK INVALID: a sense-blind dealer never produced an adjacent clash');
-    process.exit(1);
-  }
-  console.log(
-    `MUTATION CAUGHT: a sense-blind shuffle clashed in ${caught}/${TRIALS} of 15-min walking ` +
-    `sessions (the real shuffler clashes in 0). The no-same-sense test fails on that regression.`,
-  );
-}

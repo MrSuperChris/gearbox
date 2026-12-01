@@ -1,7 +1,7 @@
 {
-  "name": "Gearbox — Moving Meditation",
-  "short_name": "Gearbox",
-  "description": "Guided in-gear sessions for restless minds: walking, dishes and stretching, with spoken cues that keep redirecting attention into the body. Walking cues sync to your steps.",
+  "name": "Meanwhile — mindfulness while you move",
+  "short_name": "Meanwhile",
+  "description": "Guided mindfulness while you walk, wash dishes or stretch: short spoken invitations in a natural voice, with room to actually do them. Keeps playing with the screen locked.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0d1117",

@@ -1,206 +1,289 @@
-// Scripted cue lines per activity. Each cue points attention at a concrete
-// sensation available *during that activity* — the "put it in gear" move: load
-// the mind with the body instead of letting it rev in neutral.
+// The cue script for each activity, and the planner that turns it into one
+// session: an ordered list of recorded clips and the silences between them.
 //
-// These are fixed scripts (not generated) because this is a static PWA with the
-// browser's built-in voice; the variety comes from shuffling, not from a model.
+// Shape (Chris, 2026-11-30, after reading the Healthy Minds research in
+// docs/research-healthy-minds.md):
+//   open      -> one settling line
+//   anchor    -> the activity's main sensation (feet, hands in water, the stretch)
+//   widen     -> the other senses, never the same sense twice in a row, and
+//                alternating narrow focus with wide focus where the list allows
+//   check-in  -> every 4th cue: "your mind wandered, that's fine, come back"
+//                (meta-awareness, the core skill in the Healthy Minds framework)
+//   appreciate-> one appreciation / kindness line just before the close
+//   close     -> one closing line
+// Every cue is followed by SILENCE_SEC of silence: these are nudges, and the
+// listener needs time to actually do what the cue suggests ("way to rapid").
 //
-// Every cue carries a SENSE tag (hearing / sight / touch / body / smell). Chris's
-// walking review (2026-11-23) found the cues "focused very much on ... body and
-// touch and feel, but not much about hearing or sight". So each activity now
-// spreads across several senses, and CueShuffler enforces two rules:
-//   * no two consecutive cues share a sense (across refills too), so attention
-//     keeps rotating through the senses instead of dwelling on touch/body;
-//   * each cue is spoken once per cycle before any repeats (a shuffle-bag), so
-//     nothing recurs while the list still holds unheard cues.
-// The opening/closing lines frame the session and sit outside the shuffle.
+// Wording rule: an invitation, not an order ("you might notice", "see if you
+// can"), one thing per cue, short enough to say in about 6 seconds.
+//
+// Every line has a recorded clip (audio/cues/<id>.mp3, made by audio/generate.py).
+// A clip's id is <activity>/<phase>-<n>, so editing a line means re-running the
+// generator; test/cues.test.mjs fails if a clip is missing or its text is stale.
+
+export const SILENCE_SEC = 30;
+export const CHECKIN_EVERY = 4; // every 4th cue after the opening is a check-in
 
 export const SENSE = Object.freeze({
   HEAR: 'hearing',
   SEE: 'sight',
   TOUCH: 'touch',   // touch / temperature
-  BODY: 'body',     // body / movement / proprioception
+  BODY: 'body',     // body / movement / breath
   SMELL: 'smell',
 });
-
-// tiny constructor so the lists below stay readable
-const c = (sense, text) => ({ sense, text });
+const { HEAR, SEE, TOUCH, BODY, SMELL } = SENSE;
+const N = 'narrow', W = 'wide';
+const w = (sense, scope, text) => ({ sense, scope, text });
 
 export const ACTIVITIES = {
   walking: {
     label: 'Walking',
-    // step-synced: cues fire every N steps, matched to cadence
-    stepsPerCue: 16,
-    open: 'Start walking at your own pace. Let the rhythm settle before you think about anything.',
-    close: 'Ease to a stop. Notice how the whole body feels now, different from when you began.',
-    body: [
-      c(SENSE.HEAR, 'Pick out the sounds around you — the farthest one, then the nearest, then the quietest.'),
-      c(SENSE.HEAR, 'Listen to your own footsteps landing, one after another, and the spaces between them.'),
-      c(SENSE.HEAR, 'Notice a sound you had been tuning out, and let it come to the front for a moment.'),
-      c(SENSE.HEAR, 'Hear the loudest layer right now — wind, traffic, birds — then let it sit in the background.'),
-
-      c(SENSE.SEE, 'Soften your gaze and take in the whole width of what is in front of you at once.'),
-      c(SENSE.SEE, 'Pick one colour and notice everywhere it appears as you move past.'),
-      c(SENSE.SEE, 'Watch the ground a few steps ahead — the way it rises and turns under you.'),
-      c(SENSE.SEE, 'Rest your eyes on the farthest thing you can see, then the nearest, then far again.'),
-
-      c(SENSE.TOUCH, 'Feel the air on your face and hands — its temperature, and whether it is moving.'),
-      c(SENSE.TOUCH, 'Feel the ground push back up through your soles with every step.'),
-      c(SENSE.TOUCH, 'Notice your clothes shifting against your skin as you walk.'),
-      c(SENSE.TOUCH, 'Feel the weight roll from your heel, through the arch, to the ball of each foot.'),
-
-      c(SENSE.BODY, 'Let your attention rest on the easy swing of your arms at your sides.'),
-      c(SENSE.BODY, 'Feel the small shift of your weight from one side to the other.'),
-      c(SENSE.BODY, 'Let your shoulders drop, and feel the difference when they hold nothing.'),
-      c(SENSE.BODY, 'Feel the length of your spine, carrying your head level and easy above your hips.'),
-      c(SENSE.BODY, 'Notice your breath finding its own pace against the rhythm of your steps.'),
-
-      c(SENSE.SMELL, 'Take one slow breath in through your nose and notice whatever it carries.'),
-      c(SENSE.SMELL, 'Notice how the air smells different here than it did a minute ago.'),
-      c(SENSE.SMELL, 'Catch any scent on the air — cut grass, rain, cooking — without holding on to it.'),
-      c(SENSE.SMELL, 'Breathe in and notice whether the air smells warm or cold, green or dusty.'),
+    anchorLabel: 'anchor: your steps',
+    open: 'Start walking at an easy pace. For the next few minutes, there is nothing to get right.',
+    anchor: [
+      'See if you can feel each foot as it meets the ground.',
+      'You might notice the roll of each step, from heel to toe.',
+      'Let your attention rest on the rhythm of your steps. Left, right, left.',
+      'Notice which part of your foot touches down first.',
+      'Feel the moment one foot lifts while the other one carries you.',
+      'See if you can sense your weight shifting from side to side.',
+      'Let the pace be whatever it is. Just feel your legs doing the walking.',
     ],
+    widen: [
+      w(HEAR, N, 'Listen for the farthest sound you can find.'),
+      w(HEAR, W, 'You might let all the sounds around you arrive at once, near and far.'),
+      w(HEAR, N, 'See if you can hear your own footsteps among the other sounds.'),
+      w(HEAR, W, 'Notice a sound you had been tuning out, and let it in.'),
+      w(SEE, W, 'Let your gaze soften, and take in the whole scene ahead of you.'),
+      w(SEE, N, 'Choose one colour, and see where it shows up as you walk.'),
+      w(SEE, N, 'Rest your eyes on something far away. Then on something close.'),
+      w(SEE, W, 'Notice the light and shadow, wherever they fall around you.'),
+      w(TOUCH, N, 'Feel the air on your face. Is it cool or warm, still or moving?'),
+      w(TOUCH, N, 'Notice your hands. Are they warm or cool, loose or tight?'),
+      w(TOUCH, W, 'See if you can feel your clothes moving against your skin.'),
+      w(SMELL, N, 'Take a slow breath through your nose, and notice what it carries.'),
+      w(SMELL, W, 'Notice whether the air smells different here than it did a minute ago.'),
+      w(BODY, W, 'Let your attention take in your whole body, walking.'),
+      w(BODY, N, 'Notice your arms swinging, without changing how they move.'),
+      w(BODY, N, 'See if your shoulders would like to drop a little.'),
+      w(BODY, W, 'Feel your breath moving with the rhythm of your walk.'),
+    ],
+    checkin: [
+      'If your mind has wandered, that is fine. Noticing is the practice. Come back to your feet.',
+      'You might check where your attention is right now. Then gently return to your steps.',
+      'Thinking is what minds do. When you notice it, let the next step bring you back.',
+      'If you have been on autopilot, just notice that, and feel the next footfall.',
+      'No need to push thoughts away. Let them be there, and feel the ground under you.',
+      'Wherever your mind went, welcome back. Feel the rhythm of walking again.',
+    ],
+    appreciate: [
+      'As you walk, you might take a moment to appreciate whoever made this path.',
+      'See if you can feel some thanks for a body that carries you, step after step.',
+      'You might think of one person you will see today, and quietly wish them well.',
+    ],
+    close: 'Let yourself slow to a stop. Notice how your body feels now, compared to when you began.',
   },
 
   dishes: {
     label: 'Dishes',
-    // time-based: cues fire on a timer
-    secondsPerCue: 22,
-    open: 'Settle in at the sink. There is nowhere else to be for these few minutes.',
-    close: 'Let the last dish go. Notice the quiet of your hands now that they are still.',
-    body: [
-      c(SENSE.HEAR, 'Listen to the running water, the clink of the dishes, the squeak of a clean surface.'),
-      c(SENSE.HEAR, 'Notice the change in sound the moment a dish comes clean under your hand.'),
-      c(SENSE.HEAR, 'Hear the water shift in pitch as you move your hands through it.'),
-      c(SENSE.HEAR, 'Pick out the quietest sound in the kitchen and rest on it for a moment.'),
-
-      c(SENSE.TOUCH, 'Feel the temperature of the water on your hands — exactly how warm, right now.'),
-      c(SENSE.TOUCH, 'Feel the texture under your fingers — smooth glass, rough grit, slick soap.'),
-      c(SENSE.TOUCH, 'Notice the slip of the suds between your fingers and the plate.'),
-      c(SENSE.TOUCH, 'Feel the cool air where the water evaporates from your wet hands.'),
-
-      c(SENSE.BODY, 'Feel your feet on the floor, holding you steady at the sink.'),
-      c(SENSE.BODY, 'Sense the movement in your wrists and forearms as you scrub and rinse.'),
-      c(SENSE.BODY, 'Notice the weight of each dish change as you lift it, turn it, set it down.'),
-      c(SENSE.BODY, 'Rest your attention on your breathing while your hands keep working on their own.'),
-
-      c(SENSE.SMELL, 'Notice the smell of the soap, and how it lifts with the steam.'),
-      c(SENSE.SMELL, 'Take one slow breath and notice the warm, wet smell of the water.'),
-      c(SENSE.SMELL, 'Catch any scent from the kitchen around you — food, citrus, detergent.'),
-      c(SENSE.SMELL, 'Breathe in through your nose and notice how damp and warm the air is here.'),
-
-      c(SENSE.SEE, 'Watch the light catch the film of water sliding off a rinsed dish.'),
-      c(SENSE.SEE, 'Notice the bubbles — how they cluster, shine, and pop in the sink.'),
-      c(SENSE.SEE, 'Follow the water as it runs off your hands and spirals down the drain.'),
-      c(SENSE.SEE, 'Look at one dish coming clean, the dull film giving way to a clear surface.'),
+    anchorLabel: 'anchor: your hands',
+    open: 'Settle in at the sink. For these few minutes, the dishes are the whole job.',
+    anchor: [
+      'See if you can feel the exact temperature of the water on your hands.',
+      'Notice the weight of the dish in your hand as you lift it.',
+      'Feel the texture under your fingers. Smooth, rough, slippery.',
+      'Let your attention rest in your hands, doing the work.',
+      'You might notice the moment a dish turns from greasy to clean under your fingers.',
+      'Feel the water running over your wrists and fingers.',
+      'Notice how your grip changes as you turn each dish.',
     ],
+    widen: [
+      w(HEAR, W, 'Listen to the water, its splash and its steady pour.'),
+      w(HEAR, N, 'Notice the small sounds. A clink, a squeak, a drip.'),
+      w(HEAR, W, 'Let the sounds from the rest of the house, or the street, come in too.'),
+      w(HEAR, N, 'See if you can hear the sound change when a dish comes clean.'),
+      w(SEE, N, 'Watch the light in the bubbles as they gather and pop.'),
+      w(SEE, N, 'Follow the water as it sheets off a rinsed plate.'),
+      w(SEE, W, 'Let your eyes take in the whole sink, the counter, and whatever is beyond it.'),
+      w(SEE, N, 'Look closely at one dish as it comes clean.'),
+      w(TOUCH, W, 'Notice the warm, damp air rising around your face and arms.'),
+      w(TOUCH, N, 'Feel the cool air on your wet hands when you lift them out.'),
+      w(SMELL, N, 'Take a slow breath, and notice the smell of the soap.'),
+      w(SMELL, W, 'Notice any other smells in the kitchen. Food, coffee, the warm water.'),
+      w(BODY, N, 'Feel your feet on the floor, holding you steady at the sink.'),
+      w(BODY, W, 'Notice your shoulders and your back. See if anything wants to soften.'),
+      w(BODY, W, 'Let your breath move on its own, while your hands keep working.'),
+      w(BODY, N, 'Sense the motion in your wrists and forearms as you scrub.'),
+    ],
+    checkin: [
+      'If your mind has wandered, that is fine. Noticing is the practice. Come back to your hands.',
+      'You might check where your attention is right now. Then return to the warm water.',
+      'If you have started planning or replaying, just notice it, and feel the next dish.',
+      'Thoughts will come. Let them pass, and feel the water again.',
+      'If you have been on autopilot, that is okay. Notice what your hands are doing right now.',
+      'Wherever your mind went, welcome back. Feel the dish in your hands.',
+    ],
+    appreciate: [
+      'You might think about the people who grew and made the food these dishes held.',
+      'See if you can appreciate having clean, warm water, right here at the tap.',
+      'You might think of someone you have shared a meal with, and quietly wish them well.',
+    ],
+    close: 'Let the last dish go. Notice your hands, still now, and how you feel.',
   },
 
   stretching: {
     label: 'Stretching',
-    secondsPerCue: 26,
-    open: 'Come into an easy stretch — any one that feels good. Move slowly into it.',
-    close: 'Release the stretch gently. Feel the body settle back, a little looser than before.',
-    body: [
-      c(SENSE.BODY, 'Find the edge of the stretch — clear enough to feel, easy enough to breathe.'),
-      c(SENSE.BODY, 'Feel the muscle lengthen — not forcing it, just allowing it, bit by bit.'),
-      c(SENSE.BODY, 'Notice the difference between the side that is stretching and the side that rests.'),
-      c(SENSE.BODY, 'Sense where your weight is balanced, and the small work holding the shape.'),
-      c(SENSE.BODY, 'Feel the stretch change as you hold it — easing, deepening, or asking you to back off.'),
-
-      c(SENSE.TOUCH, 'Notice the points of contact with the floor, holding and supporting you.'),
-      c(SENSE.TOUCH, 'Feel the warmth building in the muscle as you stay with the stretch.'),
-      c(SENSE.TOUCH, 'Feel where your clothes or the floor meet your skin along the stretched line.'),
-      c(SENSE.TOUCH, 'Notice the temperature of the air on the skin that is most open right now.'),
-
-      c(SENSE.HEAR, 'Listen to your breath moving in and out, slower than the thoughts behind it.'),
-      c(SENSE.HEAR, 'Notice the quiet of the room, and any small sound inside it.'),
-      c(SENSE.HEAR, 'Hear the faint sounds of the house or street without following any of them.'),
-      c(SENSE.HEAR, 'Listen for the softest sound you can find, and let it hold your attention.'),
-
-      c(SENSE.SEE, 'Soften your gaze on one still point in front of you, or let your eyes close.'),
-      c(SENSE.SEE, 'If your eyes are open, notice the light in the room without studying it.'),
-      c(SENSE.SEE, 'Let your eyes go unfocused and take in the whole space at once.'),
-      c(SENSE.SEE, 'Rest your gaze downward along the line of the stretch, soft and unhurried.'),
+    anchorLabel: 'anchor: the stretch',
+    open: 'Come into an easy stretch, any one that feels good. Move slowly into it.',
+    anchor: [
+      'Find the edge of the stretch, where you can feel it, but still breathe easily.',
+      'Notice exactly where you feel the stretch the most.',
+      'See if the stretch changes as you stay with it. Easing, or deepening.',
+      'You might let the muscle lengthen on its own, without forcing it.',
+      'Compare the side that is stretching with the side that is resting.',
+      'Notice the small effort it takes to hold this shape.',
+      'When you are ready, move slowly into a new stretch, and feel it begin.',
     ],
+    widen: [
+      w(BODY, N, 'Feel your breath. You might let the out-breath be a little longer.'),
+      w(BODY, W, 'Let your attention take in your whole body, from your feet to your head.'),
+      w(BODY, N, 'Notice your jaw and your hands. See if either one wants to soften.'),
+      w(TOUCH, N, 'Notice where your body touches the floor, and how it holds you.'),
+      w(TOUCH, N, 'Feel any warmth building in the muscles you are stretching.'),
+      w(TOUCH, W, 'Notice the air on your skin, wherever it is uncovered.'),
+      w(HEAR, N, 'Listen for the quietest sound in the room.'),
+      w(HEAR, W, 'Let the sounds of the house or the street come and go, without following them.'),
+      w(HEAR, N, 'Listen to your breath as it moves in, and out.'),
+      w(SEE, W, 'If your eyes are open, let them soften and take in the whole room.'),
+      w(SEE, N, 'Rest your gaze on one still spot, or let your eyes close.'),
+      w(SEE, W, 'Notice the light in the room, and where it is brightest.'),
+      w(SMELL, N, 'Take a slow breath through your nose, and notice how the room smells.'),
+      w(SMELL, W, 'Notice whether the air feels fresh or close, warm or cool, as you breathe.'),
+    ],
+    checkin: [
+      'If your mind has wandered, that is fine. Noticing is the practice. Come back to the stretch.',
+      'You might check where your attention is right now. Then return to your breath.',
+      'Thoughts will come and go. Let them, and feel the stretch again.',
+      'If you have been on autopilot, just notice it, and find where the stretch is now.',
+      'No need to force anything. Come back to what your body is feeling.',
+      'Wherever your mind went, welcome back. Feel the next breath.',
+    ],
+    appreciate: [
+      'You might take a moment to thank your body for all it carries you through.',
+      'See if you can feel some kindness toward any part of you that is stiff or sore.',
+      'You might think of someone who could use some ease today, and wish them well.',
+    ],
+    close: 'Release the stretch gently. Notice how your body feels now, a little looser than before.',
   },
 };
 
-// Fisher-Yates in place.
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+// ---- clip ids ---------------------------------------------------------------
+
+const LIST_PHASES = ['anchor', 'widen', 'checkin', 'appreciate'];
+
+// Every line of every activity as {id, text, phase, sense?, scope?}. The
+// generator records one clip per entry; the planner works in these objects.
+export function clipsFor(key) {
+  const act = ACTIVITIES[key];
+  const out = [{ id: `${key}/open`, phase: 'open', text: act.open }];
+  for (const phase of LIST_PHASES) {
+    act[phase].forEach((item, i) => {
+      const o = typeof item === 'string' ? { text: item } : { ...item };
+      out.push({ id: `${key}/${phase}-${i + 1}`, phase, ...o });
+    });
   }
-  return a;
+  out.push({ id: `${key}/close`, phase: 'close', text: act.close });
+  return out;
 }
 
-// A shuffle-bag over cue objects: it deals the whole list once (in a random
-// order) before any cue repeats, and it arranges each deal so no two adjacent
-// cues share a sense — including across the seam where one deal meets the next.
-//
-// How the no-same-sense arrangement is built: group the cues by sense, then
-// repeatedly take one from the sense with the MOST cues left (ties broken at
-// random) that isn't the sense just placed. Always draining the largest group
-// first is the classic "reorganize so no two adjacent are equal" greedy — it is
-// what stops a dominant sense from being stranded at the tail with no room to
-// separate it. With the balanced lists above (no sense is more than a third of a
-// list) a valid arrangement always exists, so the stranded-tail fallback below
-// is a safety net, not a path these lists ever take. `last` seeds the previous
-// sense from the cue spoken just before the refill, so the rule holds at the seam.
-export class CueShuffler {
-  constructor(cues) {
-    this.cues = cues.slice();
-    this.queue = [];
-    this.last = null; // last cue object dealt (carries the sense across refills)
-    this._refill();
-  }
+export function allClips() {
+  return Object.keys(ACTIVITIES).flatMap(clipsFor);
+}
 
-  _refill() {
-    const bySense = new Map();
-    for (const cue of this.cues) {
-      if (!bySense.has(cue.sense)) bySense.set(cue.sense, []);
-      bySense.get(cue.sense).push(cue);
-    }
-    for (const arr of bySense.values()) shuffle(arr);
+// ---- ordering ---------------------------------------------------------------
 
-    const out = [];
-    let prevSense = this.last ? this.last.sense : null;
-    let left = this.cues.length;
-    while (left > 0) {
-      let bestCount = -1;
-      let ties = [];
-      for (const [sense, arr] of bySense) {
-        if (arr.length === 0 || sense === prevSense) continue;
-        if (arr.length > bestCount) { bestCount = arr.length; ties = [sense]; }
-        else if (arr.length === bestCount) ties.push(sense);
-      }
-      let sense;
-      if (ties.length === 0) {
-        // Only the previous sense still has cues (possible only if one sense
-        // outnumbers all the others combined — not the case for these lists).
-        // Emitting it is the single unavoidable same-sense adjacency.
-        sense = prevSense;
-      } else {
-        sense = ties[Math.floor(Math.random() * ties.length)];
-      }
-      out.push(bySense.get(sense).pop());
-      prevSense = sense;
-      left--;
-    }
-    this.queue = out;
+function shuffled(a, rng) {
+  const q = a.slice();
+  for (let i = q.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [q[i], q[j]] = [q[j], q[i]];
   }
+  return q;
+}
 
-  // Return the next cue object { sense, text }.
-  nextCue() {
-    if (this.queue.length === 0) this._refill();
-    const cue = this.queue.shift();
-    this.last = cue;
-    return cue;
+// Order the widen cues so no two neighbours share a sense, and neighbours
+// alternate narrow/wide focus where the list allows. Greedy: at each step keep
+// only cues that differ from the previous one in sense AND scope (relax scope,
+// then sense, only if nothing qualifies), then take from the sense with the
+// most cues left, so no sense is stranded at the end and forced to repeat.
+export function orderWiden(cues, rng = Math.random) {
+  const left = shuffled(cues, rng);
+  const out = [];
+  let prev = null;
+  while (left.length) {
+    const differ = (c, scope) => !prev || (c.sense !== prev.sense && (!scope || c.scope !== prev.scope));
+    let pool = left.filter((c) => differ(c, true));
+    if (!pool.length) pool = left.filter((c) => differ(c, false));
+    if (!pool.length) pool = left;
+    const count = (s) => left.filter((c) => c.sense === s).length;
+    const most = Math.max(...pool.map((c) => count(c.sense)));
+    const best = pool.filter((c) => count(c.sense) === most);
+    const pick = best[Math.floor(rng() * best.length)];
+    left.splice(left.indexOf(pick), 1);
+    out.push(pick);
+    prev = pick;
   }
+  return out;
+}
 
-  // Back-compat: session.js speaks a plain string.
-  next() {
-    return this.nextCue().text;
+// ---- the session plan -------------------------------------------------------
+
+// Build one session: segments [{clip}|{silence: seconds}] whose total length is
+// targetSec. dur(id) gives a clip's spoken length in seconds (from the recorded
+// audio). Check-ins sit at every CHECKIN_EVERY-th cue; the first ~30% of the
+// other cues are anchor cues, the rest widen. Leftover time (less than one cue)
+// is added to the silence before the appreciation line.
+export function planSession(key, targetSec, dur, rng = Math.random) {
+  const clips = clipsFor(key);
+  const by = (phase) => clips.filter((c) => c.phase === phase);
+  const open = by('open')[0];
+  const close = by('close')[0];
+  const appreciate = shuffled(by('appreciate'), rng)[0];
+
+  const fixed = dur(open.id) + SILENCE_SEC + dur(appreciate.id) + SILENCE_SEC + dur(close.id);
+  const budget = targetSec - fixed;
+
+  const anchors = shuffled(by('anchor'), rng);
+  const checkins = shuffled(by('checkin'), rng);
+  const widen = orderWiden(by('widen'), rng);
+  const avg = clips.reduce((s, c) => s + dur(c.id), 0) / clips.length;
+  const roughCount = Math.max(1, Math.floor(budget / (avg + SILENCE_SEC)));
+  const anchorTarget = Math.min(anchors.length, Math.max(2, Math.round(roughCount * 0.3)));
+
+  const middle = [];
+  let used = 0;
+  let regular = 0;
+  const queues = { anchor: anchors, checkin: checkins, widen };
+  const refill = { anchor: () => shuffled(by('anchor'), rng), checkin: () => shuffled(by('checkin'), rng),
+    widen: () => orderWiden(by('widen'), rng) };
+  for (let i = 0; ; i++) {
+    let kind = (i + 1) % CHECKIN_EVERY === 0 ? 'checkin'
+      : regular < anchorTarget ? 'anchor' : 'widen';
+    if (kind === 'anchor' && !queues.anchor.length) kind = 'widen';
+    if (!queues[kind].length) queues[kind] = refill[kind](); // only on very long sessions
+    const next = queues[kind][0];
+    const cost = dur(next.id) + SILENCE_SEC;
+    if (used + cost > budget) break;
+    queues[kind].shift();
+    middle.push(next);
+    used += cost;
+    if (kind !== 'checkin') regular++;
   }
+  const leftover = Math.max(0, budget - used);
+
+  const segments = [{ clip: open }, { silence: SILENCE_SEC }];
+  for (const c of middle) segments.push({ clip: c }, { silence: SILENCE_SEC });
+  if (segments.length && leftover) segments[segments.length - 1].silence += leftover;
+  segments.push({ clip: appreciate }, { silence: SILENCE_SEC }, { clip: close });
+  return segments;
 }

@@ -1,0 +1,406 @@
+{
+ "walking/open": {
+  "text": "Start walking at an easy pace. For the next few minutes, there is nothing to get right.",
+  "frames": 251
+ },
+ "walking/anchor-1": {
+  "text": "See if you can feel each foot as it meets the ground.",
+  "frames": 142
+ },
+ "walking/anchor-2": {
+  "text": "You might notice the roll of each step, from heel to toe.",
+  "frames": 159
+ },
+ "walking/anchor-3": {
+  "text": "Let your attention rest on the rhythm of your steps. Left, right, left.",
+  "frames": 225
+ },
+ "walking/anchor-4": {
+  "text": "Notice which part of your foot touches down first.",
+  "frames": 152
+ },
+ "walking/anchor-5": {
+  "text": "Feel the moment one foot lifts while the other one carries you.",
+  "frames": 174
+ },
+ "walking/anchor-6": {
+  "text": "See if you can sense your weight shifting from side to side.",
+  "frames": 143
+ },
+ "walking/anchor-7": {
+  "text": "Let the pace be whatever it is. Just feel your legs doing the walking.",
+  "frames": 200
+ },
+ "walking/widen-1": {
+  "text": "Listen for the farthest sound you can find.",
+  "frames": 125
+ },
+ "walking/widen-2": {
+  "text": "You might let all the sounds around you arrive at once, near and far.",
+  "frames": 192
+ },
+ "walking/widen-3": {
+  "text": "See if you can hear your own footsteps among the other sounds.",
+  "frames": 148
+ },
+ "walking/widen-4": {
+  "text": "Notice a sound you had been tuning out, and let it in.",
+  "frames": 151
+ },
+ "walking/widen-5": {
+  "text": "Let your gaze soften, and take in the whole scene ahead of you.",
+  "frames": 176
+ },
+ "walking/widen-6": {
+  "text": "Choose one colour, and see where it shows up as you walk.",
+  "frames": 159
+ },
+ "walking/widen-7": {
+  "text": "Rest your eyes on something far away. Then on something close.",
+  "frames": 184
+ },
+ "walking/widen-8": {
+  "text": "Notice the light and shadow, wherever they fall around you.",
+  "frames": 182
+ },
+ "walking/widen-9": {
+  "text": "Feel the air on your face. Is it cool or warm, still or moving?",
+  "frames": 223
+ },
+ "walking/widen-10": {
+  "text": "Notice your hands. Are they warm or cool, loose or tight?",
+  "frames": 214
+ },
+ "walking/widen-11": {
+  "text": "See if you can feel your clothes moving against your skin.",
+  "frames": 147
+ },
+ "walking/widen-12": {
+  "text": "Take a slow breath through your nose, and notice what it carries.",
+  "frames": 195
+ },
+ "walking/widen-13": {
+  "text": "Notice whether the air smells different here than it did a minute ago.",
+  "frames": 180
+ },
+ "walking/widen-14": {
+  "text": "Let your attention take in your whole body, walking.",
+  "frames": 128
+ },
+ "walking/widen-15": {
+  "text": "Notice your arms swinging, without changing how they move.",
+  "frames": 167
+ },
+ "walking/widen-16": {
+  "text": "See if your shoulders would like to drop a little.",
+  "frames": 124
+ },
+ "walking/widen-17": {
+  "text": "Feel your breath moving with the rhythm of your walk.",
+  "frames": 141
+ },
+ "walking/checkin-1": {
+  "text": "If your mind has wandered, that is fine. Noticing is the practice. Come back to your feet.",
+  "frames": 287
+ },
+ "walking/checkin-2": {
+  "text": "You might check where your attention is right now. Then gently return to your steps.",
+  "frames": 221
+ },
+ "walking/checkin-3": {
+  "text": "Thinking is what minds do. When you notice it, let the next step bring you back.",
+  "frames": 228
+ },
+ "walking/checkin-4": {
+  "text": "If you have been on autopilot, just notice that, and feel the next footfall.",
+  "frames": 208
+ },
+ "walking/checkin-5": {
+  "text": "No need to push thoughts away. Let them be there, and feel the ground under you.",
+  "frames": 236
+ },
+ "walking/checkin-6": {
+  "text": "Wherever your mind went, welcome back. Feel the rhythm of walking again.",
+  "frames": 231
+ },
+ "walking/appreciate-1": {
+  "text": "As you walk, you might take a moment to appreciate whoever made this path.",
+  "frames": 209
+ },
+ "walking/appreciate-2": {
+  "text": "See if you can feel some thanks for a body that carries you, step after step.",
+  "frames": 193
+ },
+ "walking/appreciate-3": {
+  "text": "You might think of one person you will see today, and quietly wish them well.",
+  "frames": 199
+ },
+ "walking/close": {
+  "text": "Let yourself slow to a stop. Notice how your body feels now, compared to when you began.",
+  "frames": 268
+ },
+ "dishes/open": {
+  "text": "Settle in at the sink. For these few minutes, the dishes are the whole job.",
+  "frames": 225
+ },
+ "dishes/anchor-1": {
+  "text": "See if you can feel the exact temperature of the water on your hands.",
+  "frames": 170
+ },
+ "dishes/anchor-2": {
+  "text": "Notice the weight of the dish in your hand as you lift it.",
+  "frames": 144
+ },
+ "dishes/anchor-3": {
+  "text": "Feel the texture under your fingers. Smooth, rough, slippery.",
+  "frames": 215
+ },
+ "dishes/anchor-4": {
+  "text": "Let your attention rest in your hands, doing the work.",
+  "frames": 157
+ },
+ "dishes/anchor-5": {
+  "text": "You might notice the moment a dish turns from greasy to clean under your fingers.",
+  "frames": 220
+ },
+ "dishes/anchor-6": {
+  "text": "Feel the water running over your wrists and fingers.",
+  "frames": 142
+ },
+ "dishes/anchor-7": {
+  "text": "Notice how your grip changes as you turn each dish.",
+  "frames": 152
+ },
+ "dishes/widen-1": {
+  "text": "Listen to the water, its splash and its steady pour.",
+  "frames": 164
+ },
+ "dishes/widen-2": {
+  "text": "Notice the small sounds. A clink, a squeak, a drip.",
+  "frames": 211
+ },
+ "dishes/widen-3": {
+  "text": "Let the sounds from the rest of the house, or the street, come in too.",
+  "frames": 196
+ },
+ "dishes/widen-4": {
+  "text": "See if you can hear the sound change when a dish comes clean.",
+  "frames": 152
+ },
+ "dishes/widen-5": {
+  "text": "Watch the light in the bubbles as they gather and pop.",
+  "frames": 148
+ },
+ "dishes/widen-6": {
+  "text": "Follow the water as it sheets off a rinsed plate.",
+  "frames": 149
+ },
+ "dishes/widen-7": {
+  "text": "Let your eyes take in the whole sink, the counter, and whatever is beyond it.",
+  "frames": 222
+ },
+ "dishes/widen-8": {
+  "text": "Look closely at one dish as it comes clean.",
+  "frames": 150
+ },
+ "dishes/widen-9": {
+  "text": "Notice the warm, damp air rising around your face and arms.",
+  "frames": 222
+ },
+ "dishes/widen-10": {
+  "text": "Feel the cool air on your wet hands when you lift them out.",
+  "frames": 155
+ },
+ "dishes/widen-11": {
+  "text": "Take a slow breath, and notice the smell of the soap.",
+  "frames": 165
+ },
+ "dishes/widen-12": {
+  "text": "Notice any other smells in the kitchen. Food, coffee, the warm water.",
+  "frames": 230
+ },
+ "dishes/widen-13": {
+  "text": "Feel your feet on the floor, holding you steady at the sink.",
+  "frames": 177
+ },
+ "dishes/widen-14": {
+  "text": "Notice your shoulders and your back. See if anything wants to soften.",
+  "frames": 207
+ },
+ "dishes/widen-15": {
+  "text": "Let your breath move on its own, while your hands keep working.",
+  "frames": 183
+ },
+ "dishes/widen-16": {
+  "text": "Sense the motion in your wrists and forearms as you scrub.",
+  "frames": 178
+ },
+ "dishes/checkin-1": {
+  "text": "If your mind has wandered, that is fine. Noticing is the practice. Come back to your hands.",
+  "frames": 294
+ },
+ "dishes/checkin-2": {
+  "text": "You might check where your attention is right now. Then return to the warm water.",
+  "frames": 205
+ },
+ "dishes/checkin-3": {
+  "text": "If you have started planning or replaying, just notice it, and feel the next dish.",
+  "frames": 231
+ },
+ "dishes/checkin-4": {
+  "text": "Thoughts will come. Let them pass, and feel the water again.",
+  "frames": 199
+ },
+ "dishes/checkin-5": {
+  "text": "If you have been on autopilot, that is okay. Notice what your hands are doing right now.",
+  "frames": 251
+ },
+ "dishes/checkin-6": {
+  "text": "Wherever your mind went, welcome back. Feel the dish in your hands.",
+  "frames": 209
+ },
+ "dishes/appreciate-1": {
+  "text": "You might think about the people who grew and made the food these dishes held.",
+  "frames": 191
+ },
+ "dishes/appreciate-2": {
+  "text": "See if you can appreciate having clean, warm water, right here at the tap.",
+  "frames": 214
+ },
+ "dishes/appreciate-3": {
+  "text": "You might think of someone you have shared a meal with, and quietly wish them well.",
+  "frames": 198
+ },
+ "dishes/close": {
+  "text": "Let the last dish go. Notice your hands, still now, and how you feel.",
+  "frames": 240
+ },
+ "stretching/open": {
+  "text": "Come into an easy stretch, any one that feels good. Move slowly into it.",
+  "frames": 238
+ },
+ "stretching/anchor-1": {
+  "text": "Find the edge of the stretch, where you can feel it, but still breathe easily.",
+  "frames": 217
+ },
+ "stretching/anchor-2": {
+  "text": "Notice exactly where you feel the stretch the most.",
+  "frames": 154
+ },
+ "stretching/anchor-3": {
+  "text": "See if the stretch changes as you stay with it. Easing, or deepening.",
+  "frames": 212
+ },
+ "stretching/anchor-4": {
+  "text": "You might let the muscle lengthen on its own, without forcing it.",
+  "frames": 166
+ },
+ "stretching/anchor-5": {
+  "text": "Compare the side that is stretching with the side that is resting.",
+  "frames": 168
+ },
+ "stretching/anchor-6": {
+  "text": "Notice the small effort it takes to hold this shape.",
+  "frames": 144
+ },
+ "stretching/anchor-7": {
+  "text": "When you are ready, move slowly into a new stretch, and feel it begin.",
+  "frames": 225
+ },
+ "stretching/widen-1": {
+  "text": "Feel your breath. You might let the out-breath be a little longer.",
+  "frames": 197
+ },
+ "stretching/widen-2": {
+  "text": "Let your attention take in your whole body, from your feet to your head.",
+  "frames": 174
+ },
+ "stretching/widen-3": {
+  "text": "Notice your jaw and your hands. See if either one wants to soften.",
+  "frames": 221
+ },
+ "stretching/widen-4": {
+  "text": "Notice where your body touches the floor, and how it holds you.",
+  "frames": 190
+ },
+ "stretching/widen-5": {
+  "text": "Feel any warmth building in the muscles you are stretching.",
+  "frames": 179
+ },
+ "stretching/widen-6": {
+  "text": "Notice the air on your skin, wherever it is uncovered.",
+  "frames": 161
+ },
+ "stretching/widen-7": {
+  "text": "Listen for the quietest sound in the room.",
+  "frames": 121
+ },
+ "stretching/widen-8": {
+  "text": "Let the sounds of the house or the street come and go, without following them.",
+  "frames": 217
+ },
+ "stretching/widen-9": {
+  "text": "Listen to your breath as it moves in, and out.",
+  "frames": 134
+ },
+ "stretching/widen-10": {
+  "text": "If your eyes are open, let them soften and take in the whole room.",
+  "frames": 188
+ },
+ "stretching/widen-11": {
+  "text": "Rest your gaze on one still spot, or let your eyes close.",
+  "frames": 176
+ },
+ "stretching/widen-12": {
+  "text": "Notice the light in the room, and where it is brightest.",
+  "frames": 158
+ },
+ "stretching/widen-13": {
+  "text": "Take a slow breath through your nose, and notice how the room smells.",
+  "frames": 202
+ },
+ "stretching/widen-14": {
+  "text": "Notice whether the air feels fresh or close, warm or cool, as you breathe.",
+  "frames": 273
+ },
+ "stretching/checkin-1": {
+  "text": "If your mind has wandered, that is fine. Noticing is the practice. Come back to the stretch.",
+  "frames": 291
+ },
+ "stretching/checkin-2": {
+  "text": "You might check where your attention is right now. Then return to your breath.",
+  "frames": 199
+ },
+ "stretching/checkin-3": {
+  "text": "Thoughts will come and go. Let them, and feel the stretch again.",
+  "frames": 215
+ },
+ "stretching/checkin-4": {
+  "text": "If you have been on autopilot, just notice it, and find where the stretch is now.",
+  "frames": 228
+ },
+ "stretching/checkin-5": {
+  "text": "No need to force anything. Come back to what your body is feeling.",
+  "frames": 189
+ },
+ "stretching/checkin-6": {
+  "text": "Wherever your mind went, welcome back. Feel the next breath.",
+  "frames": 201
+ },
+ "stretching/appreciate-1": {
+  "text": "You might take a moment to thank your body for all it carries you through.",
+  "frames": 176
+ },
+ "stretching/appreciate-2": {
+  "text": "See if you can feel some kindness toward any part of you that is stiff or sore.",
+  "frames": 207
+ },
+ "stretching/appreciate-3": {
+  "text": "You might think of someone who could use some ease today, and wish them well.",
+  "frames": 173
+ },
+ "stretching/close": {
+  "text": "Release the stretch gently. Notice how your body feels now, a little looser than before.",
+  "frames": 272
+ }
+}

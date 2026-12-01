@@ -72,3 +72,34 @@ node test/session.test.mjs --mutation    # step-sync teeth
 
 To re-verify a row: apply its break to the named source file, run `node --test`,
 watch the named test fail, then `git checkout -- <file>`.
+
+---
+
+# 2026-11-30 — recorded voice, session shape, one continuous track
+
+The cue engine was rebuilt (Chris's feedback: natural recorded voice, ~30 s silence
+after each line, Healthy Minds session shape). Rows 3 and 4 above no longer apply:
+cues no longer follow steps or a `setInterval`; they are baked into one audio track.
+`session.test.mjs` and `cues.test.mjs` were rewritten and `audio.test.mjs` added.
+
+Each break below was applied to the source alone, `node --test` run, then reverted
+(`git checkout -- <file>`); 27/27 pass afterwards.
+
+| Deliberate break | Caught by |
+|---|---|
+| `SILENCE_SEC` 30 → 3 | `a session fills the chosen length, with at least 30 s of silence…` (the test pins 30 as a literal, not the code's constant) + 3 others |
+| `orderWiden` ignores sense/scope (`pool = left`) | `widen cues never share a sense … alternate narrow/wide` |
+| check-in slot off by one | `session shape: …` |
+| appreciation line dropped | `session shape: …` + 4 others |
+| widen before anchor | `session shape: …` |
+| silence frames half length | `a composed 10-minute walk is one unbroken stream…`, countdown, log |
+| `frameCount` skips the header check | `frameCount rejects a clip in another format` |
+| on-screen line never advances | `the opening line shows at once, and each next line…` |
+| End during loading logs anyway | `End while the audio is still loading logs nothing` |
+| steps trigger lines again | `a walk counts steps, logs them, and steps never trigger a line` |
+| a line edited without re-recording | `every line has a recorded clip … its text is current` |
+| `_finish` double-log guard removed | **not caught, and can't be**: `stop()` already detaches the `ended` listener, so a second log is impossible either way. The test `the track ending logs the full session once` still guards the behaviour. |
+
+Not testable in Node: that Chromium decodes the joined stream and keeps playing it
+with the screen locked. The decode is checked with Playwright; the locked-screen
+behaviour rests on Chris's Pixel test of plain `<audio>` (voice-test, 2026-11-30).
